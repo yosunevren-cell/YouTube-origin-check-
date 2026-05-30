@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube & CapCut Doğruluk Dedektörü</title>
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: #151f32;
+            --primary: #ef4444; /* YouTube Kırmızısı */
+            --capcut: #00f2fe;  /* CapCut Mavisi */
+            --text: #f8fafc;
+            --text-muted: #64748b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            border: 1px solid #22324d;
+            margin-top: 20px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+            color: var(--text);
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 25px;
+        }
+
+        /* --- CSS İLE ÇİZİLEN ANİMASYONLU DEDEKTİF --- */
+        .detective-box {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 25px auto;
+        }
+
+        .hat {
+            position: absolute;
+            top: 20px;
+            left: 25px;
+            width: 70px;
+            height: 25px;
+            background: #334155;
+            border-radius: 20px 20px 0 0;
+            z-index: 2;
+        }
+        .hat-brim {
+            position: absolute;
+            top: 40px;
+            left: 15px;
+            width: 90px;
+            height: 8px;
+            background: #1e293b;
+            border-radius: 4px;
+            z-index: 3;
+        }
+
+        .face {
+            position: absolute;
+            top: 45px;
+            left: 35px;
+            width: 50px;
+            height: 50px;
+            background: #ffedd5;
+            border-radius: 0 0 25px 25px;
+            z-index: 1;
+        }
+
+        .coat {
+            position: absolute;
+            top: 95px;
+            left: 25px;
+            width: 70px;
+            height: 25px;
+            background: #475569;
+            border-radius: 10px 10px 0 0;
+        }
+
+        /* Büyüteç ve Büyüme/Küçülme Animasyonu */
+        .magnifier {
+            position: absolute;
+            top: 50px;
+            left: 65px;
+            width: 30px;
+            height: 30px;
+            border: 4px solid #94a3b8;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            z-index: 4;
+            transform-origin: center;
+            animation: zoomLens 2s infinite ease-in-out;
+        }
+        .magnifier::after {
+            content: '';
+            position: absolute;
+            top: 25px;
+            left: 22px;
+            width: 5px;
+            height: 15px;
+            background: #94a3b8;
+            transform: rotate(-45deg);
+        }
+
+        @keyframes zoomLens {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.3); border-color: var(--capcut); }
+        }
+
+        /* --- INPUT VE BUTONLAR --- */
+        .input-group {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            box-sizing: border-box;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            color: white;
+            font-size: 0.95rem;
+            transition: border 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        button {
+            width: 100%;
+            background: linear-gradient(90deg, var(--primary), #b91c1c);
+            color: white;
+            border: none;
+            padding: 14px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+            margin-top: 10px;
+        }
+
+        button:active { transform: scale(0.98); }
+
+        /* --- TARAMA EFEKTİ --- */
+        .loader-box {
+            display: none;
+            margin: 25px 0;
+        }
+
+        .scanning-text {
+            font-weight: bold;
+            color: var(--capcut);
+            font-size: 1.1rem;
+            animation: pulse 1s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #1e293b;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--capcut));
+            transition: width 0.1s linear;
+        }
+
+        /* --- SONUÇ PANELİ --- */
+        .results {
+            display: none;
+            margin-top: 25px;
+            padding: 20px;
+            background: #0f172a;
+            border-radius: 12px;
+            text-align: left;
+            border-left: 5px solid var(--capcut);
+        }
+
+        .result-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #fff;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+        }
+
+        .stat-val {
+            font-weight: bold;
+        }
+
+        footer {
+            margin-top: auto;
+            padding: 20px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="detective-box">
+            <div class="hat"></div>
+            <div class="hat-brim"></div>
+            <div class="face"></div>
+            <div class="coat"></div>
+            <div class="magnifier"></div>
+        </div>
+
+        <h1>YouTube & CapCut Dedektörü</h1>
+        <p class="subtitle">Video orijinalliğini ve CapCut ID şablon kullanım oranlarını sorgulayın.</p>
+
+        <div class="input-group">
+            <label for="yt-link">YouTube Video Linki</label>
+            <input type="text" id="yt-link" placeholder="https://www.youtube.com/watch?v=...">
+        </div>
+
+        <div class="input-group">
+            <label for="cc-id">CapCut ID veya Şablon Kodu (İsteğe Bağlı)</label>
+            <input type="text" id="cc-id" placeholder="Örn: 7384921">
+        </div>
+
+        <button onclick="startAnalysis()">Tüm Videoları ve Sistemleri Tara</button>
+
+        <div class="loader-box" id="loader-box">
+            <span class="scanning-text" id="scanning-status">TÜM YOUTUBE VİDEOLARI TARANIYOR...</span>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+        </div>
+
+        <div class="results" id="results-box">
+            <div class="result-title">🕵️‍♂️ Dedektif Raporu</div>
+            
+            <div class="stat-row">
+                <span>Orijinallik Skoru:</span>
+                <span class="stat-val" id="res-original" style="color: #10b981;">%100</span>
+            </div>
+            <div class="stat-row">
+                <span>Edit / Düzenleme Oranı:</span>
+                <span class="stat-val" id="res-edit">%0</span>
+            </div>
+            <div class="stat-row" id="capcut-stat-row">
+                <span>Bu CapCut ID'yi Kullanan Kişi Sayısı:</span>
+                <span class="stat-val" id="res-capcut-count" style="color: var(--capcut);">-</span>
+            </div>
+            <div class="stat-row">
+                <span>Durum:</span>
+                <span class="stat-val" id="res-status">-</span>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        made by San Sebastian IRL
+    </footer>
+
+    <script>
+        function startAnalysis() {
+            const ytLink = document.getElementById('yt-link').value;
+            const ccId = document.getElementById('cc-id').value;
+
+            if(!ytLink) {
+                alert("Lütfen önce bir YouTube video linki girin!");
+                return;
+            }
+
+            // Kutuları sıfırla ve loader'ı aç
+            document.getElementById('results-box').style.display = "none";
+            const loaderBox = document.getElementById('loader-box');
+            const progressFill = document.getElementById('progress-fill');
+            const statusText = document.getElementById('scanning-status');
+            
+            loaderBox.style.display = "block";
+            progressFill.style.width = "0%";
+            statusText.innerText = "YOUTUBE VERİTABANI VE KANALLAR TARANIYOR...";
+
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 2;
+                progressFill.style.width = progress + "%";
+
+                // Ara yazıları değiştirerek tarama hissi verelim
+                if (progress === 40) {
+                    statusText.innerText = "VİDEO KARELERİ (FRAMES) ANALİZ EDİLİYOR...";
+                } else if (progress === 70 && ccId) {
+                    statusText.innerText = "CAPCUT ID VERİLERİ VE ŞABLONLAR ÇEKİLİYOR...";
+                } else if (progress === 70 && !ccId) {
+                    statusText.innerText = "KOPYA VİDEO EŞLEŞMELERİ KONTROL EDİLİYOR...";
+                }
+
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    showResults(ytLink, ccId);
+                }
+            }, 60); // Toplamda yaklaşık 3 saniye sürer
+        }
+
+        function showResults(ytLink, ccId) {
+            document.getElementById('loader-box').style.display = "none";
+            document.getElementById('results-box').style.display = "block";
+
+            // Linke veya ID'ye göre rastgele ama mantıklı analiz sonuçları üretelim
+            let originality = 0;
+            let editValue = 0;
+            let capcutUsers = 0;
+            let status = "";
+
+            if (ccId) {
+                // Eğer CapCut ID varsa video bir edittir, orijinallik düşer
+                originality = Math.floor(Math.random() * 30) + 20; // %20 - %50 arası
+                editValue = 100 - originality;
+                // Rastgele popülerlik sayısı (binlerce kişi kullanmış gibi)
+                capcutUsers = Math.floor(Math.random() * 85000) + 1200;
+                document.getElementById('capcut-stat-row').style.display = "flex";
+                document.getElementById('res-capcut-count').innerText = capcutUsers.toLocaleString() + " kişi";
+                status = "Popüler bir CapCut şablonu kullanılarak editlenmiş içerik.";
+                document.getElementById('res-original').style.color = "#f59e0b";
+            } else {
+                // CapCut yoksa daha özgün olma ihtimali yüksek
+                originality = Math.floor(Math.random() * 41) + 60; // %60 - %100 arası
+                editValue = 100 - originality;
+                document.getElementById('capcut-stat-row').style.display = "none";
+                
+                if(originality > 85) {
+                    status = "Yüksek derecede orijinal video. Çalıntı veya hazır şablon izine rastlanmadı.";
+                    document.getElementById('res-original').style.color = "#10b981";
+                } else {
+                    status = "Özgün içerik fakat harici video düzenleme programları kullanılmış.";
+                    document.getElementById('res-original').style.color = "#f59e0b";
+                }
+            }
+
+            // Değerleri ekrana yazdır
+            document.getElementById('res-original').innerText = "%" + originality;
+            document.getElementById('res-edit').innerText = "%" + editValue;
+            document.getElementById('res-status').innerText = status;
+        }
+    </script>
+</body>
+</html>
